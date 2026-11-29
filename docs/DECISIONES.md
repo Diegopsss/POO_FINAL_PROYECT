@@ -45,3 +45,23 @@ Los errores de programación (índice fuera de rango, parámetro inválido) usan
 ## D10. `SignalGenerator` en `core` y audios de prueba sintéticos
 **Decisión:** los archivos de `samples/` se generan con `SampleGenerator` a partir de `SignalGenerator`.
 **Motivo:** evita problemas de derechos de autor, cualquiera puede regenerarlos, y las pruebas unitarias pueden crear audio sin depender de archivos externos.
+
+## D11. MP3: mp3spi (+JLayer) para leer y jump3r para escribir
+**Decisión:** `com.googlecode.soundlibs:mp3spi:1.9.5.4` (trae `jlayer:1.0.1.4` y `tritonus-share`) para decodificar y `de.sciss:jump3r:1.0.5` para codificar. Ambas verificadas en Maven Central y probadas de ida y vuelta.
+**Motivo:** las dos son Java puro (no requieren instalar LAME ni ffmpeg). Se excluye el `junit:3.8.2` que mp3spi declara como dependencia por error.
+
+## D12. `Mp3Reader` usa las clases de mp3spi directamente
+**Decisión:** se usa `new MpegAudioFileReader()` y `new MpegFormatConversionProvider()` en vez de `AudioSystem.getAudioInputStream(...)`.
+**Motivo:** deja explícito qué librería decodifica y no depende del orden en que Java registra los proveedores. Se comprobó que tener mp3spi en el classpath no afecta la lectura de WAV (las pruebas de WAV siguen pasando, incluido el caso de un `.wav` falso).
+
+## D13. Los efectos no lanzan excepciones checked
+**Decisión:** `AudioEffect.apply()` no declara `throws`. Los parámetros inválidos se rechazan en el constructor de cada efecto con `IllegalArgumentException`.
+**Motivo:** un efecto bien construido siempre puede procesar cualquier buffer, así que no hay un error "esperable" que atender. Esto mantiene simple el código de `EffectChain` y de quien encadena efectos. `AudioProcessingException` se reserva para edición, mezcla y compresión, donde sí hay errores esperables (formatos incompatibles, portapapeles vacío…).
+
+## D14. `AudioBuffer.replaceRange` como operación base de edición
+**Decisión:** la operación "sustituir el rango [a, b) por otro audio" vive en `core` (`AudioBuffer.replaceRange`), y sobre ella se construyen insertar, borrar, concatenar y `AudioEffect.applyToRange`.
+**Motivo:** así `effects` no depende de `edit` (Diego y Alejandro pueden trabajar sin pisarse) y no se repite la lógica de copiar arreglos en varios lugares.
+
+## D15. El retardo del codificador MP3 no se recorta
+**Decisión:** al leer un MP3 no se intenta eliminar el silencio que agrega el codificador (~50 ms).
+**Motivo:** quitarlo con precisión requiere leer la etiqueta LAME/Xing del archivo, que mp3spi no expone. Las pruebas comparan la duración con una tolerancia de 0.1 s. Se documenta en el Javadoc de `Mp3Reader`.

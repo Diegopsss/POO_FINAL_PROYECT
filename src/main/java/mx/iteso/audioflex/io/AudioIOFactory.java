@@ -57,6 +57,8 @@ public final class AudioIOFactory {
         READERS.put("wave", WavReader::new);
         WRITERS.put("wav", WavWriter::new);
         WRITERS.put("wave", WavWriter::new);
+        READERS.put("mp3", Mp3Reader::new);
+        WRITERS.put("mp3", Mp3Writer::new); // bitrate por defecto; para elegirlo usa new Mp3Writer(kbps)
     }
 
     private AudioIOFactory() {

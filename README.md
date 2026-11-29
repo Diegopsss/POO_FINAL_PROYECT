@@ -5,8 +5,8 @@ Librería en Java para **reproducir, editar, convertir, comprimir, aplicar efect
 Proyecto integrador de **Programación Orientada a Objetos** — Ingeniería en Sistemas, ITESO.
 Equipo: Eric, Diego y Alejandro.
 
-> **Estado:** Etapa 1 (base) terminada: núcleo (`core`), excepciones, lectura/escritura de WAV y reproducción.
-> Las etapas siguientes agregan MP3, efectos, edición, compresión, mezcla y la interfaz JavaFX.
+> **Estado:** Etapa 2 terminada: WAV y MP3 (lectura, escritura y conversión), reproducción, efectos básicos con `EffectChain`, recortar y concatenar.
+> Las etapas siguientes agregan compresión, mezcla, el resto de los efectos, deshacer/rehacer y la interfaz JavaFX.
 
 ---
 
@@ -52,11 +52,13 @@ Son audios **sintéticos** generados con código (tonos, ruido, barrido y pulsos
 | `ruido_blanco.wav` | ruido aleatorio (semilla 42), 1 s | filtros paso-bajas / paso-altas |
 | `barrido_100_8000hz.wav` | tono que sube de 100 a 8000 Hz, 3 s | filtros, velocidad |
 | `pulsos.wav` | 6 golpes cortos separados por silencio, 3 s | eco, reversa, recortar |
+| `acorde_estereo.mp3` | el acorde anterior en MP3 a 128 kbps (36 KB vs 348 KB del WAV) | lectura de MP3, conversión |
 
 ## Ejemplo de uso
 
 ```java
 import mx.iteso.audioflex.core.AudioBuffer;
+import mx.iteso.audioflex.effects.*;
 import mx.iteso.audioflex.io.AudioIOFactory;
 import mx.iteso.audioflex.playback.AudioPlayer;
 import java.nio.file.Path;
@@ -70,7 +72,11 @@ try (AudioPlayer player = new AudioPlayer()) {
     Thread.sleep(2000);
 }
 
-AudioIOFactory.write(audio, Path.of("salida/copia.wav"));
+// Aplicar varios efectos seguidos y guardar como MP3
+AudioEffect cadena = new EffectChain()
+        .add(new NormalizeEffect())
+        .add(new FadeOutEffect(1.0));
+AudioIOFactory.write(cadena.apply(audio), Path.of("salida/acorde.mp3"));
 ```
 
 ## Idea central
@@ -93,7 +99,10 @@ docs/                    documentación detallada (DECISIONES.md, y más en etap
 src/main/java/mx/iteso/audioflex/
   core/                  AudioBuffer, AudioInfo, SampleConverter, SignalGenerator
   exceptions/            AudioFlexException y sus subclases
-  io/                    AudioReader/AudioWriter (abstractas), WavReader, WavWriter, AudioIOFactory
+  io/                    AudioReader/AudioWriter (abstractas), WavReader/Writer, Mp3Reader/Writer, AudioIOFactory
+  effects/               AudioEffect, AbstractEffect, EffectChain y los efectos
+  edit/                  AudioEditor (recortar, borrar, insertar, concatenar)
+  analysis/              AudioAnalyzer (pico, RMS, decibeles)
   playback/              AudioPlayer, PlaybackState, PlaybackListener
   examples/              SampleGenerator
 src/test/java/...        pruebas JUnit 5 (una clase de prueba por clase principal)

@@ -90,4 +90,16 @@ class AudioBufferTest {
     void calculaLaDuracion() {
         assertEquals(1.5, new AudioBuffer(STEREO, 66_150).getDurationSeconds(), 1e-9);
     }
+
+    @Test
+    void replaceRangeSustituyeElFragmento() {
+        AudioInfo mono = new AudioInfo(8000, 1, 16);
+        AudioBuffer base = new AudioBuffer(mono, new float[][]{{1, 2, 3, 4}});
+        AudioBuffer clip = new AudioBuffer(mono, new float[][]{{9}});
+        assertArrayEquals(new float[]{1, 9, 4}, base.replaceRange(1, 3, clip).getChannelData(0));
+        assertArrayEquals(new float[]{9, 1, 2, 3, 4}, base.replaceRange(0, 0, clip).getChannelData(0));
+        assertThrows(IllegalArgumentException.class, () -> base.replaceRange(0, 1, sampleBuffer()));
+        assertTrue(base.isCompatibleWith(clip));
+        assertFalse(base.isCompatibleWith(sampleBuffer()));
+    }
 }

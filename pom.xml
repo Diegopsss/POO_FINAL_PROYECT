@@ -32,9 +32,32 @@
 
         <!-- Versiones de dependencias (verificadas en Maven Central) -->
         <junit.version>5.14.5</junit.version>
+        <mp3spi.version>1.9.5.4</mp3spi.version>
+        <jump3r.version>1.0.5</jump3r.version>
     </properties>
 
     <dependencies>
+        <!-- mp3spi: LEER MP3. Se apoya en JLayer (decodificador MP3 en Java puro), que llega
+             como dependencia transitiva. Excluimos el JUnit 3 viejo que declara por error. -->
+        <dependency>
+            <groupId>com.googlecode.soundlibs</groupId>
+            <artifactId>mp3spi</artifactId>
+            <version>${mp3spi.version}</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>junit</groupId>
+                    <artifactId>junit</artifactId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+
+        <!-- jump3r: ESCRIBIR MP3. Es una traducción a Java puro del codificador LAME. -->
+        <dependency>
+            <groupId>de.sciss</groupId>
+            <artifactId>jump3r</artifactId>
+            <version>${jump3r.version}</version>
+        </dependency>
+
         <!-- JUnit 5: pruebas unitarias. Solo se usa al compilar/correr las pruebas (scope test). -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>

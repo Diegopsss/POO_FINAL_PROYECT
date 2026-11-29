@@ -11,7 +11,7 @@
  *    ./mvnw compile exec:java -Dexec.mainClass=mx.iteso.audioflex.examples.SampleGenerator
  *
  *  Relación con otras clases:
- *    Usa SignalGenerator y AudioBuffer (core) y AudioIOFactory (io).
+ *    Usa SignalGenerator y AudioBuffer (core), AudioIOFactory y Mp3Writer (io).
  *
  *  Conceptos de POO aplicados:
  *    - Método static main como punto de entrada.
@@ -25,6 +25,7 @@ import mx.iteso.audioflex.core.AudioBuffer;
 import mx.iteso.audioflex.core.AudioInfo;
 import mx.iteso.audioflex.core.SignalGenerator;
 import mx.iteso.audioflex.io.AudioIOFactory;
+import mx.iteso.audioflex.io.Mp3Writer;
 
 import java.nio.file.Path;
 
@@ -53,6 +54,11 @@ public final class SampleGenerator {
         save(withFades(SignalGenerator.whiteNoise(MONO, 1.0, 0.3f, 42L)), folder.resolve("ruido_blanco.wav"));
         save(withFades(SignalGenerator.sweep(MONO, 100, 8000, 3.0, 0.5f)), folder.resolve("barrido_100_8000hz.wav"));
         save(pulses(), folder.resolve("pulsos.wav"));
+
+        // Un MP3 de ejemplo: el mismo acorde, codificado a 128 kbps con nuestro Mp3Writer.
+        Path mp3 = folder.resolve("acorde_estereo.mp3");
+        new Mp3Writer(128).write(withFades(chord()), mp3);
+        System.out.println("  " + mp3 + "  ->  MP3 128 kbps");
 
         System.out.println("Listo. Archivos generados en " + folder.toAbsolutePath());
     }

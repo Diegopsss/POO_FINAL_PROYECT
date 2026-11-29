@@ -214,6 +214,56 @@ public class AudioBuffer implements Cloneable {
         return new AudioBuffer(info, part);
     }
 
+    /**
+     * Crea un buffer nuevo donde el rango {@code [startFrame, endFrame)} se sustituye por
+     * {@code replacement}. Es la operación básica sobre la que se construyen cortar, pegar
+     * y aplicar un efecto solo a una selección:
+     * <ul>
+     *   <li>pegar en la posición p: {@code replaceRange(p, p, clip)}</li>
+     *   <li>borrar un rango: {@code replaceRange(a, b, bufferVacio)}</li>
+     * </ul>
+     * El resultado conserva el AudioInfo de este buffer.
+     *
+     * @param startFrame  inicio del rango a sustituir
+     * @param endFrame    fin del rango (excluido)
+     * @param replacement audio que se pone en su lugar; debe tener los mismos canales y sample rate
+     * @return buffer nuevo con el reemplazo
+     * @throws IndexOutOfBoundsException si el rango no es válido
+     * @throws IllegalArgumentException  si el reemplazo tiene otro número de canales o sample rate
+     */
+    public AudioBuffer replaceRange(int startFrame, int endFrame, AudioBuffer replacement) {
+        Objects.requireNonNull(replacement, "El reemplazo no puede ser null");
+        if (startFrame < 0 || endFrame > getFrameCount() || startFrame > endFrame) {
+            throw new IndexOutOfBoundsException("Rango inválido [" + startFrame + ", " + endFrame
+                    + ") para un buffer de " + getFrameCount() + " frames");
+        }
+        if (!isCompatibleWith(replacement)) {
+            throw new IllegalArgumentException("Formatos incompatibles: " + info + " y " + replacement.info);
+        }
+        int newLength = startFrame + replacement.getFrameCount() + (getFrameCount() - endFrame);
+        float[][] result = new float[samples.length][newLength];
+        for (int ch = 0; ch < samples.length; ch++) {
+            // System.arraycopy(origen, desdeOrigen, destino, desdeDestino, cuantos)
+            System.arraycopy(samples[ch], 0, result[ch], 0, startFrame);
+            System.arraycopy(replacement.samples[ch], 0, result[ch], startFrame, replacement.getFrameCount());
+            System.arraycopy(samples[ch], endFrame, result[ch],
+                    startFrame + replacement.getFrameCount(), getFrameCount() - endFrame);
+        }
+        return new AudioBuffer(info, result);
+    }
+
+    /**
+     * Dos buffers son compatibles si se pueden unir: mismo número de canales y mismo
+     * sample rate (los bits por muestra no importan porque en memoria todo es float).
+     *
+     * @param other otro buffer
+     * @return {@code true} si se pueden concatenar, mezclar o pegar uno en el otro
+     */
+    public boolean isCompatibleWith(AudioBuffer other) {
+        return info.getChannels() == other.info.getChannels()
+                && info.getSampleRate() == other.info.getSampleRate();
+    }
+
     // ------------------------------------------------------------------ validación
 
     private void checkChannel(int channel) {
