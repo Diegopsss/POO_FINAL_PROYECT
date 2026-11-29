@@ -1,6 +1,16 @@
 /*
  * Pruebas de AudioIOFactory: detección de extensiones, creación del
  * lector/escritor correcto (polimorfismo) y error en formatos desconocidos.
+ *
+ *  Conceptos de POO aplicados:
+ *    - Pruebas unitarias con JUnit 5: cada método @Test verifica un
+ *      comportamiento y su nombre (en español) dice cuál.
+ *    - Excepciones: assertThrows comprueba que se lancen las esperadas.
+ *    - @TempDir: JUnit inyecta una carpeta temporal (no ensucia el proyecto).
+ *    - Polimorfismo: se verifica el objeto real detrás de una variable de
+ *      tipo interfaz o clase abstracta.
+ *    - Misma ruta de paquete que la clase probada: puede usar miembros con
+ *      visibilidad de paquete.
  */
 package mx.iteso.audioflex.io;
 

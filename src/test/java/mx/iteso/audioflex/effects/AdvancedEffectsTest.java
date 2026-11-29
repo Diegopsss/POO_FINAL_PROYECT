@@ -2,6 +2,14 @@
  * Pruebas de los efectos de la etapa 3: eco (con un impulso se ven las
  * repeticiones), filtros (comparando el volumen RMS de tonos graves y agudos)
  * y velocidad (duración y frecuencia).
+ *
+ *  Conceptos de POO aplicados:
+ *    - Pruebas unitarias con JUnit 5: cada método @Test verifica un
+ *      comportamiento y su nombre (en español) dice cuál.
+ *    - Excepciones: assertThrows comprueba que se lancen las esperadas.
+ *    - Métodos auxiliares private static para no repetir código de prueba.
+ *    - Misma ruta de paquete que la clase probada: puede usar miembros con
+ *      visibilidad de paquete.
  */
 package mx.iteso.audioflex.effects;
 

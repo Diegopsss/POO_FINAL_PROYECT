@@ -54,6 +54,10 @@ public class Mixer {
     private ClippingStrategy clippingStrategy = ClippingStrategy.NORMALIZE;
     private int lastClippedSamples;
 
+    /** Crea un mezclador vacío que normaliza si la mezcla satura. */
+    public Mixer() {
+    }
+
     /**
      * Agrega una pista a la mezcla.
      *
@@ -99,7 +103,9 @@ public class Mixer {
     }
 
     /**
-     * Combina todas las pistas no silenciadas.
+     * Combina todas las pistas no silenciadas. La duración sí toma en cuenta las pistas
+     * silenciadas (como en cualquier editor multipista: silenciar no acorta la línea de
+     * tiempo); si la más larga está silenciada, el final de la mezcla queda en silencio.
      *
      * @return audio estéreo con la mezcla; dura hasta que termina la última pista
      * @throws AudioProcessingException si no hay pistas o tienen sample rates distintos

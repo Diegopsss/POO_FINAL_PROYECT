@@ -47,6 +47,10 @@ import java.util.List;
  */
 public class Mp3Reader extends AudioReader {
 
+    /** Crea un lector de MP3. */
+    public Mp3Reader() {
+    }
+
     @Override
     public List<String> getSupportedExtensions() {
         return List.of("mp3");
@@ -73,8 +77,10 @@ public class Mp3Reader extends AudioReader {
         }
 
         // Pedimos al convertidor de mp3spi que decodifique de MPEG a PCM de 16 bits.
+        // Dos recursos en el mismo try: si abrir el segundo falla, Java cierra el primero.
         MpegFormatConversionProvider decoder = new MpegFormatConversionProvider();
-        try (AudioInputStream pcmStream = decoder.getAudioInputStream(info.toAudioFormat(), mp3Stream)) {
+        try (AudioInputStream source = mp3Stream;
+             AudioInputStream pcmStream = decoder.getAudioInputStream(info.toAudioFormat(), source)) {
             byte[] data = pcmStream.readAllBytes();
             return new AudioBuffer(info, SampleConverter.bytesToSamples(data, info));
         } catch (IllegalArgumentException e) {

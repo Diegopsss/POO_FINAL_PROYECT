@@ -80,6 +80,10 @@ public class WavReader extends AudioReader {
         }
     }
 
+    /** Crea un lector de WAV. */
+    public WavReader() {
+    }
+
     /**
      * Decide el AudioInfo con el que vamos a guardar el audio en memoria. Se respeta el
      * formato original cuando es PCM entero de 8/16/24/32 bits; en cualquier otro caso

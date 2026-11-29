@@ -2,6 +2,14 @@
  * Pruebas de Playlist<T extends Playable>: navegación, modos de repetición,
  * quitar/mover conservando el elemento actual, shuffle repetible y el tipo
  * genérico (los elementos salen con su tipo exacto, sin cast).
+ *
+ *  Conceptos de POO aplicados:
+ *    - Pruebas unitarias con JUnit 5: cada método @Test verifica un
+ *      comportamiento y su nombre (en español) dice cuál.
+ *    - Excepciones: assertThrows comprueba que se lancen las esperadas.
+ *    - @BeforeEach: preparación común antes de cada prueba.
+ *    - Misma ruta de paquete que la clase probada: puede usar miembros con
+ *      visibilidad de paquete.
  */
 package mx.iteso.audioflex.playback;
 

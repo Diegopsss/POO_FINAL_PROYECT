@@ -62,6 +62,10 @@ import java.util.concurrent.CopyOnWriteArrayList;
  */
 public class AudioPlayer implements AutoCloseable {
 
+    /** Crea un reproductor detenido, sin audio cargado y con volumen al 100%. */
+    public AudioPlayer() {
+    }
+
     /** Tamaño de cada pedacito que se envía a la tarjeta (2048 frames ~ 46 ms a 44.1 kHz). */
     private static final int CHUNK_FRAMES = 2048;
 

@@ -105,8 +105,12 @@ public final class WaveformData {
     }
 
     /**
+     * Mínimo de la columna. Por diseño nunca es mayor que 0 (y {@link #getMax} nunca es
+     * menor que 0): así cada línea dibujada siempre toca el eje central, como en cualquier
+     * editor de audio, aunque la columna solo tenga valores positivos o solo negativos.
+     *
      * @param column índice de la columna
-     * @return valor mínimo (el más negativo) de esa columna
+     * @return mínimo de esa columna, o 0 si todas sus muestras son positivas
      */
     public float getMin(int column) {
         return mins[column];
@@ -114,7 +118,7 @@ public final class WaveformData {
 
     /**
      * @param column índice de la columna
-     * @return valor máximo de esa columna
+     * @return máximo de esa columna, o 0 si todas sus muestras son negativas (ver {@link #getMin})
      */
     public float getMax(int column) {
         return maxs[column];

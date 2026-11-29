@@ -65,15 +65,32 @@ public class EffectChain implements AudioEffect, Iterable<AudioEffect> {
      *
      * @param effect efecto a agregar (puede ser otra cadena)
      * @return esta misma cadena, para poder encadenar llamadas
-     * @throws IllegalArgumentException si se intenta agregar la cadena a sí misma
+     * @throws IllegalArgumentException si se formaría un ciclo: agregar la cadena a sí misma,
+     *                                  o agregar una cadena que (directa o indirectamente) ya
+     *                                  contiene a esta. Un ciclo haría que apply() nunca terminara.
      */
     public EffectChain add(AudioEffect effect) {
         Objects.requireNonNull(effect, "El efecto no puede ser null");
-        if (effect == this) {
+        if (effect == this || (effect instanceof EffectChain && ((EffectChain) effect).contains(this))) {
             throw new IllegalArgumentException("Una cadena no puede contenerse a sí misma");
         }
         effects.add(effect);
         return this;
+    }
+
+    /**
+     * Busca un efecto en esta cadena y, recursivamente, en las cadenas que contiene.
+     *
+     * @param effect efecto a buscar
+     * @return {@code true} si está en algún nivel de la cadena
+     */
+    public boolean contains(AudioEffect effect) {
+        for (AudioEffect e : effects) {
+            if (e == effect || (e instanceof EffectChain && ((EffectChain) e).contains(effect))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

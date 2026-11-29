@@ -31,6 +31,10 @@ public class Clipboard {
 
     private AudioBuffer content;
 
+    /** Crea un portapapeles vacío. */
+    public Clipboard() {
+    }
+
     /**
      * Copia un fragmento al portapapeles (el audio original no cambia).
      * Copiar no es un comando porque no modifica el documento: no hay nada que deshacer.

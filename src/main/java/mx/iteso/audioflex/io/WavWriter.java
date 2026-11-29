@@ -39,6 +39,10 @@ import java.util.List;
  */
 public class WavWriter extends AudioWriter {
 
+    /** Crea un escritor de WAV (usa los bits por muestra del buffer). */
+    public WavWriter() {
+    }
+
     @Override
     public List<String> getSupportedExtensions() {
         return List.of("wav", "wave");

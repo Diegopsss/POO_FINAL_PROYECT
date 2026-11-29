@@ -34,6 +34,10 @@ import java.util.Objects;
  */
 public abstract class AudioWriter {
 
+    /** Constructor para las subclases (una clase abstracta no se instancia directamente). */
+    protected AudioWriter() {
+    }
+
     /**
      * Guarda un buffer en disco. Si el archivo ya existe, se sobrescribe. Si la carpeta
      * destino no existe, se crea.

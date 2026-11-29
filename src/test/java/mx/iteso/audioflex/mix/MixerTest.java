@@ -1,6 +1,14 @@
 /*
  * Pruebas de Track y Mixer: validación de controles, paneo, desfase, pistas
  * silenciadas, las tres estrategias de saturación y errores esperables.
+ *
+ *  Conceptos de POO aplicados:
+ *    - Pruebas unitarias con JUnit 5: cada método @Test verifica un
+ *      comportamiento y su nombre (en español) dice cuál.
+ *    - Excepciones: assertThrows comprueba que se lancen las esperadas.
+ *    - Métodos auxiliares private static para no repetir código de prueba.
+ *    - Misma ruta de paquete que la clase probada: puede usar miembros con
+ *      visibilidad de paquete.
  */
 package mx.iteso.audioflex.mix;
 

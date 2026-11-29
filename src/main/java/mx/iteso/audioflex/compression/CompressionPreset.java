@@ -4,7 +4,7 @@
  * -----------------------------------------------------------------------------
  *  Qué hace:
  *    Ofrece tres configuraciones de compresión listas para usar: calidad
- *    ALTA, MEDIA y BAJA, para que el usuario no tenga que saber qué es un
+ *    alta (HIGH), media (MEDIUM) y baja (LOW), para que el usuario no tenga que saber qué es un
  *    sample rate o un bitrate.
  *
  *  Relación con otras clases:
@@ -25,9 +25,9 @@ package mx.iteso.audioflex.compression;
  * <table>
  *   <caption>Valores de cada preset</caption>
  *   <tr><th>Preset</th><th>Sample rate</th><th>Canales</th><th>Bits (WAV)</th><th>MP3</th></tr>
- *   <tr><td>ALTA</td><td>44,100 Hz</td><td>originales</td><td>16</td><td>192 kbps</td></tr>
- *   <tr><td>MEDIA</td><td>32,000 Hz</td><td>originales</td><td>16</td><td>128 kbps</td></tr>
- *   <tr><td>BAJA</td><td>22,050 Hz</td><td>mono</td><td>8</td><td>64 kbps</td></tr>
+ *   <tr><td>HIGH (alta)</td><td>44,100 Hz</td><td>originales</td><td>16</td><td>192 kbps</td></tr>
+ *   <tr><td>MEDIUM (media)</td><td>32,000 Hz</td><td>originales</td><td>16</td><td>128 kbps</td></tr>
+ *   <tr><td>LOW (baja)</td><td>22,050 Hz</td><td>mono</td><td>8</td><td>64 kbps</td></tr>
  * </table>
  */
 public enum CompressionPreset {

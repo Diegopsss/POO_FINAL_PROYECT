@@ -48,7 +48,8 @@ public class FadeOutEffect extends AbstractEffect {
         int fadeFrames = Math.min(copy.getInfo().secondsToFrames(seconds), total);
         int start = total - fadeFrames;
         for (int i = 0; i < fadeFrames; i++) {
-            // El factor baja de 1 (inicio del fade) hasta casi 0 (último frame del audio).
+            // El factor baja de casi 1 ((N-1)/N en el primer frame del fade) hasta 0 exacto
+            // en el último frame del audio, para que termine en silencio total.
             float factor = (float) (fadeFrames - 1 - i) / fadeFrames;
             for (int ch = 0; ch < copy.getChannelCount(); ch++) {
                 copy.setSample(ch, start + i, copy.getSample(ch, start + i) * factor);

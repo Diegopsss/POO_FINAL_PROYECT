@@ -3,6 +3,17 @@
  * del bitrate en el tamaño, y validaciones (bitrate, sample rate, canales).
  * Como el MP3 pierde información, no se comparan muestra por muestra sino
  * duración, formato y nivel de señal.
+ *
+ *  Conceptos de POO aplicados:
+ *    - Pruebas unitarias con JUnit 5: cada método @Test verifica un
+ *      comportamiento y su nombre (en español) dice cuál.
+ *    - Excepciones: assertThrows comprueba que se lancen las esperadas.
+ *    - @TempDir: JUnit inyecta una carpeta temporal (no ensucia el proyecto).
+ *    - Polimorfismo: se verifica el objeto real detrás de una variable de
+ *      tipo interfaz o clase abstracta.
+ *    - Métodos auxiliares private static para no repetir código de prueba.
+ *    - Misma ruta de paquete que la clase probada: puede usar miembros con
+ *      visibilidad de paquete.
  */
 package mx.iteso.audioflex.io;
 

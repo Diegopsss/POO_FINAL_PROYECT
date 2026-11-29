@@ -51,6 +51,10 @@ import java.util.Objects;
  */
 public class AudioCompressor {
 
+    /** Crea un compresor (no guarda estado; se puede reutilizar). */
+    public AudioCompressor() {
+    }
+
     /**
      * Aplica los ajustes a un audio en memoria (sin guardar).
      *
@@ -106,7 +110,19 @@ public class AudioCompressor {
         writer.write(compressed, target);
 
         return new CompressionReport(Files.size(source), Files.size(target),
-                original.getInfo(), compressed.getInfo(), AudioIOFactory.extensionOf(target));
+                original.getInfo(), savedInfo(compressed.getInfo(), target), AudioIOFactory.extensionOf(target));
+    }
+
+    /**
+     * Formato con el que realmente quedó guardado el archivo. En MP3 los bits por muestra
+     * no aplican (el codificador siempre trabaja con 16 bits), así que se reportan 16.
+     *
+     * @param info   formato del audio procesado
+     * @param target archivo destino
+     * @return el formato que tiene el archivo guardado
+     */
+    public static AudioInfo savedInfo(AudioInfo info, Path target) {
+        return "mp3".equals(AudioIOFactory.extensionOf(target)) ? info.withBitsPerSample(16) : info;
     }
 
     /**
@@ -114,7 +130,7 @@ public class AudioCompressor {
      *
      * @param source archivo original
      * @param target archivo destino
-     * @param preset ALTA, MEDIA o BAJA
+     * @param preset {@code HIGH} (alta), {@code MEDIUM} (media) o {@code LOW} (baja)
      * @return reporte con los tamaños antes y después
      * @throws UnsupportedFormatException si algún formato no está soportado
      * @throws IOException                si falla la lectura o escritura

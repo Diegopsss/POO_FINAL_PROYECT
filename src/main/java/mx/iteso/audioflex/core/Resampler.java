@@ -9,12 +9,12 @@
  *      2) cambiar la velocidad (SpeedEffect).
  *
  *  Relación con otras clases:
- *    Recibe y devuelve AudioBuffer. Lo usan SpeedEffect (effects) y
- *    AudioCompressor (compression).
+ *    Recibe y devuelve AudioBuffer. Lo usan SpeedEffect (effects),
+ *    AudioCompressor (compression) y MixPanel (app).
  *
  *  Conceptos de POO aplicados:
  *    - Clase utilitaria: final, constructor private, método static.
- *    - Reutilización: una sola implementación compartida por dos paquetes
+ *    - Reutilización: una sola implementación compartida por tres paquetes
  *      en lugar de copiar el algoritmo.
  * =============================================================================
  */

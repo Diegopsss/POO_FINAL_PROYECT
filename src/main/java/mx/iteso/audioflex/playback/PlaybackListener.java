@@ -40,7 +40,8 @@ public interface PlaybackListener {
     }
 
     /**
-     * Se llama periódicamente mientras se reproduce (unas 20 veces por segundo).
+     * Se llama periódicamente mientras se reproduce: una vez por cada bloque de 2048
+     * frames enviado (unas 20 veces por segundo a 44.1 kHz; menos en sample rates bajos).
      *
      * @param seconds posición actual en segundos
      */

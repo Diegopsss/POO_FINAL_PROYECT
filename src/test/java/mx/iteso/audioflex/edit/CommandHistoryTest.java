@@ -2,6 +2,15 @@
  * Pruebas del patrón Command: cada comando se ejecuta y se deshace dejando el
  * documento exactamente como estaba; CommandHistory maneja las pilas de
  * deshacer/rehacer, el límite y los errores.
+ *
+ *  Conceptos de POO aplicados:
+ *    - Pruebas unitarias con JUnit 5: cada método @Test verifica un
+ *      comportamiento y su nombre (en español) dice cuál.
+ *    - Excepciones: assertThrows comprueba que se lancen las esperadas.
+ *    - @BeforeEach: preparación común antes de cada prueba.
+ *    - Métodos auxiliares private static para no repetir código de prueba.
+ *    - Misma ruta de paquete que la clase probada: puede usar miembros con
+ *      visibilidad de paquete.
  */
 package mx.iteso.audioflex.edit;
 
@@ -130,5 +139,61 @@ class CommandHistoryTest {
         assertTrue(clipboard.isEmpty());
         doc.markSaved();
         assertFalse(doc.isModified());
+    }
+
+    @Test
+    void reemplazarTodoElAudio() throws Exception {
+        history.execute(new ReplaceAudioCommand(doc, of(7, 7), "Mezclar"));
+        assertArrayEquals(new float[]{7, 7}, current());
+        assertEquals("Mezclar", history.peekUndoDescription().orElseThrow());
+        history.undo();
+        assertArrayEquals(new float[]{1, 2, 3, 4, 5}, current());
+    }
+
+    @Test
+    void rehacerPegarUsaLoQueSePegoOriginalmente() throws Exception {
+        clipboard.set(of(9));
+        history.execute(new PasteCommand(doc, clipboard, 0));
+        history.undo();
+        clipboard.set(of(7, 7, 7)); // el portapapeles cambia entre deshacer y rehacer
+        history.redo();
+        assertArrayEquals(new float[]{9, 1, 2, 3, 4, 5}, current());
+    }
+
+    @Test
+    void rehacerCortarNoSobrescribeElPortapapeles() throws Exception {
+        history.execute(new CutCommand(doc, clipboard, 0, 1)); // portapapeles = [1]
+        history.undo();
+        clipboard.set(of(8));
+        history.redo();
+        assertArrayEquals(new float[]{8}, clipboard.getContent().getChannelData(0));
+        assertArrayEquals(new float[]{2, 3, 4, 5}, current());
+    }
+
+    @Test
+    void unRedoQueFallaNoPierdeElComando() throws Exception {
+        EditCommand failsOnSecondRun = new EditCommand() { // clase anónima
+            private int runs;
+
+            @Override
+            public void execute() throws AudioProcessingException {
+                if (++runs > 1) {
+                    throw new AudioProcessingException("falla al rehacer");
+                }
+            }
+
+            @Override
+            public void undo() {
+            }
+
+            @Override
+            public String getDescription() {
+                return "Prueba";
+            }
+        };
+        history.execute(failsOnSecondRun);
+        history.undo();
+        assertThrows(AudioProcessingException.class, history::redo);
+        assertTrue(history.canRedo()); // sigue disponible
     }
 }

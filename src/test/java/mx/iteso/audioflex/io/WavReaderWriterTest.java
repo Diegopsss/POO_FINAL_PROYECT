@@ -2,6 +2,15 @@
  * Pruebas de WavReader y WavWriter: guardar y volver a leer (ida y vuelta) en
  * varias profundidades, y manejo de errores (archivo inexistente, archivo que
  * no es WAV, extensión equivocada).
+ *
+ *  Conceptos de POO aplicados:
+ *    - Pruebas unitarias con JUnit 5: cada método @Test verifica un
+ *      comportamiento y su nombre (en español) dice cuál.
+ *    - Excepciones: assertThrows comprueba que se lancen las esperadas.
+ *    - Pruebas parametrizadas (@ParameterizedTest): una prueba, varios valores.
+ *    - @TempDir: JUnit inyecta una carpeta temporal (no ensucia el proyecto).
+ *    - Misma ruta de paquete que la clase probada: puede usar miembros con
+ *      visibilidad de paquete.
  */
 package mx.iteso.audioflex.io;
 

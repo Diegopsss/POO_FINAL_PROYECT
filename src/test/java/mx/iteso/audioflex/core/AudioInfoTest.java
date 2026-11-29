@@ -1,6 +1,13 @@
 /*
  * Pruebas de AudioInfo: validación del constructor, cálculos de tamaño/tiempo,
  * inmutabilidad (with...) y el contrato equals/hashCode.
+ *
+ *  Conceptos de POO aplicados:
+ *    - Pruebas unitarias con JUnit 5: cada método @Test verifica un
+ *      comportamiento y su nombre (en español) dice cuál.
+ *    - Excepciones: assertThrows comprueba que se lancen las esperadas.
+ *    - Misma ruta de paquete que la clase probada: puede usar miembros con
+ *      visibilidad de paquete.
  */
 package mx.iteso.audioflex.core;
 

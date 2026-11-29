@@ -8,7 +8,8 @@
  *
  *  Relación con otras clases:
  *    Hereda de AudioFlexException.
- *    La lanzan los paquetes effects, edit, mix y compression.
+ *    La lanzan los paquetes edit (AudioEditor, comandos, Clipboard,
+ *    CommandHistory) y mix (Mixer). Los efectos NO la usan (ver D13).
  *
  *  Conceptos de POO aplicados:
  *    - Herencia: extiende AudioFlexException (jerarquía de excepciones propia).
@@ -19,8 +20,7 @@
 package mx.iteso.audioflex.exceptions;
 
 /**
- * Se lanza cuando una operación de procesamiento (efecto, edición, mezcla o
- * compresión) no se puede completar con los datos recibidos.
+ * Se lanza cuando una operación de procesamiento (edición o mezcla) no se puede completar con los datos recibidos.
  */
 public class AudioProcessingException extends AudioFlexException {
 

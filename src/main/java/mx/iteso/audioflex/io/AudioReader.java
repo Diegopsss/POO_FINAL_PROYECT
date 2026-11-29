@@ -40,6 +40,10 @@ import java.util.Objects;
  */
 public abstract class AudioReader {
 
+    /** Constructor para las subclases (una clase abstracta no se instancia directamente). */
+    protected AudioReader() {
+    }
+
     /**
      * Lee un archivo de audio completo a memoria.
      *

@@ -1,6 +1,13 @@
 /*
  * Pruebas de SampleConverter: ida y vuelta bytes <-> float en todas las
  * profundidades, orden little-endian, intercalado de canales y clipping.
+ *
+ *  Conceptos de POO aplicados:
+ *    - Pruebas unitarias con JUnit 5: cada método @Test verifica un
+ *      comportamiento y su nombre (en español) dice cuál.
+ *    - Pruebas parametrizadas (@ParameterizedTest): una prueba, varios valores.
+ *    - Misma ruta de paquete que la clase probada: puede usar miembros con
+ *      visibilidad de paquete.
  */
 package mx.iteso.audioflex.core;
 

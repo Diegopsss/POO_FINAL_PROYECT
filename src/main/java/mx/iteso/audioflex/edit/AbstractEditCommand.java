@@ -10,8 +10,8 @@
  *
  *  Relación con otras clases:
  *    Implementa EditCommand y modifica un AudioDocument. Heredan de ella
- *    TrimCommand, DeleteCommand, CutCommand, PasteCommand, ApplyEffectCommand
- *    y AppendCommand.
+ *    TrimCommand, DeleteCommand, CutCommand, PasteCommand, ApplyEffectCommand,
+ *    AppendCommand y ReplaceAudioCommand.
  *
  *  Conceptos de POO aplicados:
  *    - Clase abstracta + patrón Template Method: execute()/undo() son final y
@@ -35,12 +35,18 @@ import java.util.Objects;
  * deshacer cualquier operación (incluidos efectos que no tienen inversa, como recortar
  * o normalizar). Como {@link AudioBuffer} nunca se modifica en las operaciones (siempre
  * se crea uno nuevo), guardar la referencia al anterior no cuesta copiar nada.</p>
+ *
+ * <p><b>Rehacer es exacto:</b> el resultado calculado la primera vez se guarda. Al rehacer
+ * se reutiliza en lugar de volver a calcularlo, así "Pegar" vuelve a pegar lo mismo
+ * aunque el portapapeles haya cambiado mientras tanto, y "Cortar" no lo sobrescribe.</p>
  */
 public abstract class AbstractEditCommand implements EditCommand {
 
     private final AudioDocument document;
     private final String description;
-    private AudioBuffer previous; // versión antes de ejecutar; null si no se ha ejecutado
+    private AudioBuffer previous; // versión antes de ejecutar; null si no está aplicado
+    private AudioBuffer base;     // audio sobre el que se calculó 'result'
+    private AudioBuffer result;   // resultado calculado (se reutiliza al rehacer)
 
     /**
      * @param document    documento sobre el que actúa el comando
@@ -54,9 +60,14 @@ public abstract class AbstractEditCommand implements EditCommand {
     @Override
     public final void execute() throws AudioProcessingException {
         AudioBuffer before = document.getBuffer();
-        AudioBuffer after = compute(before); // si falla, el documento no cambia
+        // Solo se calcula si es la primera vez o si el audio cambió desde entonces.
+        // Al rehacer, 'before' es el mismo objeto que 'base' y se reutiliza el resultado.
+        if (result == null || before != base) {
+            result = compute(before); // si falla, el documento no cambia
+            base = before;
+        }
         previous = before;
-        document.setBuffer(after);
+        document.setBuffer(result);
     }
 
     @Override

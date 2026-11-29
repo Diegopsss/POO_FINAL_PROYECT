@@ -1,6 +1,13 @@
 /*
  * Pruebas de AudioAnalyzer: pico, RMS (un seno de amplitud A tiene RMS A/raíz(2)),
  * conversión a/desde decibeles y conteo de muestras saturadas.
+ *
+ *  Conceptos de POO aplicados:
+ *    - Pruebas unitarias con JUnit 5: cada método @Test verifica un
+ *      comportamiento y su nombre (en español) dice cuál.
+ *    - Métodos auxiliares private static para no repetir código de prueba.
+ *    - Misma ruta de paquete que la clase probada: puede usar miembros con
+ *      visibilidad de paquete.
  */
 package mx.iteso.audioflex.analysis;
 

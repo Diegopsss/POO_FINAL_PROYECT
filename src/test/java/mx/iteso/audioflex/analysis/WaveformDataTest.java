@@ -1,6 +1,13 @@
 /*
  * Pruebas de WaveformData: número de columnas, mínimo/máximo por columna,
  * zoom a un fragmento y validaciones.
+ *
+ *  Conceptos de POO aplicados:
+ *    - Pruebas unitarias con JUnit 5: cada método @Test verifica un
+ *      comportamiento y su nombre (en español) dice cuál.
+ *    - Excepciones: assertThrows comprueba que se lancen las esperadas.
+ *    - Misma ruta de paquete que la clase probada: puede usar miembros con
+ *      visibilidad de paquete.
  */
 package mx.iteso.audioflex.analysis;
 

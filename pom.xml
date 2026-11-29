@@ -34,6 +34,8 @@
         <junit.version>5.14.5</junit.version>
         <mp3spi.version>1.9.5.4</mp3spi.version>
         <jump3r.version>1.0.5</jump3r.version>
+        <!-- JavaFX 21 es LTS y funciona desde Java 17. -->
+        <javafx.version>21.0.13</javafx.version>
     </properties>
 
     <dependencies>
@@ -56,6 +58,14 @@
             <groupId>de.sciss</groupId>
             <artifactId>jump3r</artifactId>
             <version>${jump3r.version}</version>
+        </dependency>
+
+        <!-- JavaFX: interfaz gráfica de la aplicación de demostración (paquete app).
+             Maven descarga automáticamente la versión para el sistema operativo de cada quien. -->
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-controls</artifactId>
+            <version>${javafx.version}</version>
         </dependency>
 
         <!-- JUnit 5: pruebas unitarias. Solo se usa al compilar/correr las pruebas (scope test). -->
@@ -85,6 +95,20 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-jar-plugin</artifactId>
                 <version>3.5.1</version>
+            </plugin>
+
+            <!-- Corre la aplicación JavaFX: ./mvnw javafx:run -->
+            <plugin>
+                <groupId>org.openjfx</groupId>
+                <artifactId>javafx-maven-plugin</artifactId>
+                <version>0.0.8</version>
+                <configuration>
+                    <mainClass>mx.iteso.audioflex.app.AudioFlexApp</mainClass>
+                    <options>
+                        <!-- Evita la advertencia de "acceso nativo" en JDK 24 o superior. -->
+                        <option>--enable-native-access=ALL-UNNAMED</option>
+                    </options>
+                </configuration>
             </plugin>
 
             <!-- Permite correr clases con main() desde Maven, por ejemplo el generador de samples:

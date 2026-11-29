@@ -31,8 +31,9 @@ import mx.iteso.audioflex.core.AudioBuffer;
  * <p>Es como un promedio que "suaviza" la señal: los cambios lentos (graves) alcanzan a
  * seguirse, pero los cambios rápidos (agudos) se aplanan. Con
  * {@code RC = 1 / (2*PI*corte)} y {@code dt = 1 / sampleRate}, se usa
- * {@code alpha = dt / (RC + dt)}. Es un filtro suave: a una octava por encima del corte
- * el volumen baja aproximadamente a la mitad (-6 dB por octava).</p>
+ * {@code alpha = dt / (RC + dt)}. Es un filtro suave: en la frecuencia de corte el volumen
+ * ya baja a ~70% (-3 dB), y muy por encima del corte cae a la mitad (-6 dB) cada vez que
+ * la frecuencia se duplica (cada "octava").</p>
  */
 public class LowPassFilter extends AbstractEffect {
 

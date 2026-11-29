@@ -2,6 +2,13 @@
  * Pruebas de AudioPlayer que NO necesitan tarjeta de sonido (para que pasen en
  * cualquier computadora o servidor): estado inicial, validaciones, seek y
  * listeners. La reproducción real se prueba a mano con la app o DemoConsola.
+ *
+ *  Conceptos de POO aplicados:
+ *    - Pruebas unitarias con JUnit 5: cada método @Test verifica un
+ *      comportamiento y su nombre (en español) dice cuál.
+ *    - Excepciones: assertThrows comprueba que se lancen las esperadas.
+ *    - Misma ruta de paquete que la clase probada: puede usar miembros con
+ *      visibilidad de paquete.
  */
 package mx.iteso.audioflex.playback;
 

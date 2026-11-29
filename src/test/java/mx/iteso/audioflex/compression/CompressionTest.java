@@ -2,6 +2,14 @@
  * Pruebas del paquete compression: el Builder (valores por defecto, encadenado
  * y validación), los presets y el compresor (formato resultante y tamaños
  * reales antes/después en WAV y MP3).
+ *
+ *  Conceptos de POO aplicados:
+ *    - Pruebas unitarias con JUnit 5: cada método @Test verifica un
+ *      comportamiento y su nombre (en español) dice cuál.
+ *    - Excepciones: assertThrows comprueba que se lancen las esperadas.
+ *    - @TempDir: JUnit inyecta una carpeta temporal (no ensucia el proyecto).
+ *    - Misma ruta de paquete que la clase probada: puede usar miembros con
+ *      visibilidad de paquete.
  */
 package mx.iteso.audioflex.compression;
 
@@ -101,5 +109,15 @@ class CompressionTest {
         assertEquals("500 B", CompressionReport.formatBytes(500));
         assertEquals("1.5 KB", CompressionReport.formatBytes(1536));
         assertEquals("2.00 MB", CompressionReport.formatBytes(2 * 1024 * 1024));
+    }
+
+    @Test
+    void elReporteDeUnMp3IndicaDieciseisBits() throws Exception {
+        Path source = tempDir.resolve("original.wav");
+        AudioIOFactory.write(stereoTone, source);
+        CompressionReport mp3 = new AudioCompressor().compress(source, tempDir.resolve("baja.mp3"), CompressionPreset.LOW);
+        CompressionReport wav = new AudioCompressor().compress(source, tempDir.resolve("baja.wav"), CompressionPreset.LOW);
+        assertEquals(16, mp3.getCompressedInfo().getBitsPerSample()); // MP3 siempre trabaja a 16 bits
+        assertEquals(8, wav.getCompressedInfo().getBitsPerSample());
     }
 }

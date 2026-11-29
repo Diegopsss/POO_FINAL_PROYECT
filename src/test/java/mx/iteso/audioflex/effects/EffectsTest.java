@@ -1,6 +1,16 @@
 /*
  * Pruebas de los efectos básicos (ganancia, fades, normalizar, reversa), de la
  * regla "no modificar la entrada" y de applyToRange (efecto en una selección).
+ *
+ *  Conceptos de POO aplicados:
+ *    - Pruebas unitarias con JUnit 5: cada método @Test verifica un
+ *      comportamiento y su nombre (en español) dice cuál.
+ *    - Excepciones: assertThrows comprueba que se lancen las esperadas.
+ *    - Polimorfismo: se verifica el objeto real detrás de una variable de
+ *      tipo interfaz o clase abstracta.
+ *    - Métodos auxiliares private static para no repetir código de prueba.
+ *    - Misma ruta de paquete que la clase probada: puede usar miembros con
+ *      visibilidad de paquete.
  */
 package mx.iteso.audioflex.effects;
 

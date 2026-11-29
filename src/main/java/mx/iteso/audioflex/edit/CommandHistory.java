@@ -3,8 +3,8 @@
  *  CommandHistory.java  -  paquete mx.iteso.audioflex.edit
  * -----------------------------------------------------------------------------
  *  Qué hace:
- *    Lleva el historial de ediciones para DESHACER (Ctrl+Z) y REHACER
- *    (Ctrl+Y). Ejecuta los comandos y los guarda en dos pilas.
+ *    Lleva el historial de ediciones para DESHACER (Ctrl/Cmd+Z) y REHACER
+ *    (Ctrl/Cmd+Shift+Z). Ejecuta los comandos y los guarda en dos pilas.
  *
  *  Relación con otras clases:
  *    Guarda objetos EditCommand. La app tiene un CommandHistory por documento
@@ -100,14 +100,16 @@ public class CommandHistory {
      * Vuelve a aplicar el último comando deshecho.
      *
      * @return {@code true} si había algo que rehacer
-     * @throws AudioProcessingException si el comando ya no se puede aplicar
+     * @throws AudioProcessingException si el comando ya no se puede aplicar (en ese caso
+     *                                  se queda en la pila de rehacer, no se pierde)
      */
     public boolean redo() throws AudioProcessingException {
         if (redoStack.isEmpty()) {
             return false;
         }
-        EditCommand command = redoStack.pop();
-        command.execute();
+        EditCommand command = redoStack.peek(); // primero lo vemos sin sacarlo...
+        command.execute();                      // ...si esto falla, sigue en la pila
+        redoStack.pop();
         undoStack.push(command);
         return true;
     }

@@ -56,7 +56,7 @@ Los errores de programación (índice fuera de rango, parámetro inválido) usan
 
 ## D13. Los efectos no lanzan excepciones checked
 **Decisión:** `AudioEffect.apply()` no declara `throws`. Los parámetros inválidos se rechazan en el constructor de cada efecto con `IllegalArgumentException`.
-**Motivo:** un efecto bien construido siempre puede procesar cualquier buffer, así que no hay un error "esperable" que atender. Esto mantiene simple el código de `EffectChain` y de quien encadena efectos. `AudioProcessingException` se reserva para edición, mezcla y compresión, donde sí hay errores esperables (formatos incompatibles, portapapeles vacío…).
+**Motivo:** un efecto bien construido siempre puede procesar cualquier buffer, así que no hay un error "esperable" que atender. Esto mantiene simple el código de `EffectChain` y de quien encadena efectos. `AudioProcessingException` se reserva para edición y mezcla, donde sí hay errores esperables (formatos incompatibles, portapapeles vacío…). La compresión reporta sus errores con `IOException` y `UnsupportedFormatException`, porque todos vienen de leer o escribir archivos.
 
 ## D14. `AudioBuffer.replaceRange` como operación base de edición
 **Decisión:** la operación "sustituir el rango [a, b) por otro audio" vive en `core` (`AudioBuffer.replaceRange`), y sobre ella se construyen insertar, borrar, concatenar y `AudioEffect.applyToRange`.
@@ -89,3 +89,15 @@ Los errores de programación (índice fuera de rango, parámetro inválido) usan
 ## D21. `CompressionSettings.Builder` valida contra los sample rates de MP3
 **Decisión:** el Builder solo acepta sample rates que el formato MP3 soporta (8 a 48 kHz estándar).
 **Motivo:** así un preset siempre se puede exportar tanto a WAV como a MP3 sin errores a la mitad del proceso.
+
+## D22. JavaFX 21 (LTS) para la interfaz, con una clase `Launcher`
+**Decisión:** la demo usa JavaFX `21.0.13` (no se necesitó Swing). Se corre con `./mvnw javafx:run`; para IntelliJ se agregó `app/Launcher`.
+**Motivo:** JavaFX 21 es la versión LTS que funciona desde Java 17, y se probó que arranca con JDK 27. Cuando la clase con `main` hereda de `Application` y JavaFX está en el classpath, Java muestra "JavaFX runtime components are missing"; un `main` en una clase aparte evita ese chequeo. Se agregó `--enable-native-access=ALL-UNNAMED` para evitar la advertencia de acceso nativo de JDK 24 o superior.
+
+## D23. Abrir y exportar en un hilo aparte (`Task`); efectos y edición en el hilo de la interfaz
+**Decisión:** solo las operaciones de disco y de codificación MP3 corren en un `javafx.concurrent.Task`.
+**Motivo:** decodificar o codificar un MP3 largo tarda segundos y congelaría la ventana. Los efectos y la edición, con audios de algunos minutos, tardan milisegundos; meterlos en hilos complicaría el código (y el deshacer) sin una ganancia visible.
+
+## D24. Deshacer no quita la marca de "modificado"
+**Decisión:** tras deshacer todos los cambios, el título conserva el `*` hasta que se exporta.
+**Motivo:** saber si el audio volvió exactamente al estado guardado requiere comparar contra la versión guardada. Es una mejora posible, pero no aporta a los objetivos del curso.
