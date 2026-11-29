@@ -5,8 +5,8 @@ Librería en Java para **reproducir, editar, convertir, comprimir, aplicar efect
 Proyecto integrador de **Programación Orientada a Objetos** — Ingeniería en Sistemas, ITESO.
 Equipo: Eric, Diego y Alejandro.
 
-> **Estado:** Etapa 2 terminada: WAV y MP3 (lectura, escritura y conversión), reproducción, efectos básicos con `EffectChain`, recortar y concatenar.
-> Las etapas siguientes agregan compresión, mezcla, el resto de los efectos, deshacer/rehacer y la interfaz JavaFX.
+> **Estado:** Etapa 3 terminada: toda la librería (WAV/MP3, 9 efectos, edición con deshacer/rehacer, compresión, mezcla, playlist).
+> Falta la etapa 4: interfaz JavaFX, `DemoConsola` y la documentación completa de `docs/`.
 
 ---
 
@@ -97,13 +97,15 @@ mvnw, mvnw.cmd, .mvn/    Maven Wrapper
 samples/                 audios de prueba sintéticos
 docs/                    documentación detallada (DECISIONES.md, y más en etapas siguientes)
 src/main/java/mx/iteso/audioflex/
-  core/                  AudioBuffer, AudioInfo, SampleConverter, SignalGenerator
+  core/                  AudioBuffer, AudioInfo, SampleConverter, SignalGenerator, Resampler
   exceptions/            AudioFlexException y sus subclases
   io/                    AudioReader/AudioWriter (abstractas), WavReader/Writer, Mp3Reader/Writer, AudioIOFactory
-  effects/               AudioEffect, AbstractEffect, EffectChain y los efectos
-  edit/                  AudioEditor (recortar, borrar, insertar, concatenar)
-  analysis/              AudioAnalyzer (pico, RMS, decibeles)
-  playback/              AudioPlayer, PlaybackState, PlaybackListener
+  compression/           CompressionSettings (Builder), CompressionPreset, AudioCompressor, CompressionReport
+  effects/               AudioEffect, AbstractEffect, EffectChain y 9 efectos
+  edit/                  AudioEditor, AudioDocument, Clipboard, CommandHistory y los comandos (patrón Command)
+  mix/                   Track, Mixer, ClippingStrategy
+  analysis/              AudioAnalyzer (pico, RMS, decibeles), WaveformData (datos para dibujar la onda)
+  playback/              AudioPlayer, PlaybackState, PlaybackListener, Playlist<T>, Playable y sus implementaciones
   examples/              SampleGenerator
 src/test/java/...        pruebas JUnit 5 (una clase de prueba por clase principal)
 ```

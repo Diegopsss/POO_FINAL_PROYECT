@@ -65,3 +65,27 @@ Los errores de programación (índice fuera de rango, parámetro inválido) usan
 ## D15. El retardo del codificador MP3 no se recorta
 **Decisión:** al leer un MP3 no se intenta eliminar el silencio que agrega el codificador (~50 ms).
 **Motivo:** quitarlo con precisión requiere leer la etiqueta LAME/Xing del archivo, que mp3spi no expone. Las pruebas comparan la duración con una tolerancia de 0.1 s. Se documenta en el Javadoc de `Mp3Reader`.
+
+## D16. Deshacer guardando el audio anterior (no operaciones inversas)
+**Decisión:** `AbstractEditCommand` guarda la referencia al `AudioBuffer` anterior y deshacer simplemente lo restaura.
+**Motivo:** muchas operaciones no tienen inversa (recortar, normalizar, filtros). Como los buffers nunca se modifican (D7), guardar la referencia no copia memoria extra. `CommandHistory` limita a 50 pasos para que la memoria no crezca sin fin.
+
+## D17. `AudioDocument.setBuffer` con visibilidad de paquete
+**Decisión:** solo las clases de `edit` pueden cambiar el audio de un documento.
+**Motivo:** obliga a que todo cambio pase por un `EditCommand`, así nunca hay un cambio que no se pueda deshacer.
+
+## D18. Filtros de primer orden y remuestreo lineal
+**Decisión:** `LowPassFilter`/`HighPassFilter` son filtros RC de un polo y `Resampler` usa interpolación lineal.
+**Motivo:** son los algoritmos más fáciles de explicar línea por línea en un curso de POO. Su limitación (atenuación suave, -6 dB/octava; algo de aliasing al remuestrear) está documentada en el Javadoc y las pruebas usan umbrales acordes.
+
+## D19. La mezcla siempre sale en estéreo y por defecto se normaliza si satura
+**Decisión:** `Mixer.mix()` produce estéreo y usa `ClippingStrategy.NORMALIZE` por defecto.
+**Motivo:** el paneo solo tiene sentido en estéreo; y normalizar evita distorsión sin que el usuario tenga que entender qué es el clipping. Las otras estrategias (`NONE`, `HARD_CLIP`) se pueden elegir.
+
+## D20. `Playlist<T extends Playable>` en lugar de `Playlist<AudioBuffer>`
+**Decisión:** la lista es genérica con un límite (`extends Playable`), con dos implementaciones: `FilePlayable` (carga perezosa desde disco) y `BufferPlayable` (audio en memoria).
+**Motivo:** muestra genéricos con límite (bounded generics) y evita cargar todos los archivos de la lista en memoria al mismo tiempo.
+
+## D21. `CompressionSettings.Builder` valida contra los sample rates de MP3
+**Decisión:** el Builder solo acepta sample rates que el formato MP3 soporta (8 a 48 kHz estándar).
+**Motivo:** así un preset siempre se puede exportar tanto a WAV como a MP3 sin errores a la mitad del proceso.
