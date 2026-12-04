@@ -1,37 +1,8 @@
-/*
- * =============================================================================
- *  AudioFlexApp.java  -  paquete mx.iteso.audioflex.app
- * -----------------------------------------------------------------------------
- *  Qué hace:
- *    Ventana principal de la aplicación de demostración. Permite abrir un
- *    WAV/MP3, ver su forma de onda, seleccionar un fragmento, editar (cortar,
- *    copiar, pegar, recortar, borrar) con deshacer/rehacer, aplicar efectos,
- *    mezclar con otro archivo, escucharlo y exportarlo con compresión.
- *
- *  Relación con otras clases:
- *    Es la capa de PRESENTACIÓN: no procesa audio por sí misma, solo conecta
- *    los controles gráficos con la librería:
- *      io (abrir/exportar), edit (documento, comandos, historial, portapapeles),
- *      effects (mediante EffectOption), mix (mediante MixPanel), compression
- *      (exportar), playback (AudioPlayer), analysis (niveles) y WaveformView.
- *
- *  Conceptos de POO aplicados:
- *    - Herencia: extiende javafx.application.Application y sobrescribe
- *      start() y stop() (métodos del ciclo de vida que llama JavaFX).
- *    - Composición: la ventana se arma con objetos (WaveformView, MixPanel...).
- *    - Polimorfismo: todos los botones de edición crean un EditCommand
- *      distinto pero se ejecutan con el mismo método runCommand().
- *    - Hilos: abrir y exportar corren en un Task (hilo aparte) para no
- *      congelar la ventana; Platform.runLater regresa al hilo de JavaFX.
- *    - Clase anónima / lambdas para eventos y el PlaybackListener (Observer).
- *    - Manejo de excepciones: todos los errores se muestran en un diálogo.
- * =============================================================================
- */
 package mx.iteso.audioflex.app;
 
+import javafx.animation.AnimationTimer;
 import javafx.application.Application;
 import javafx.application.Platform;
-import javafx.concurrent.Task;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
@@ -43,311 +14,220 @@ import javafx.scene.control.Label;
 import javafx.scene.control.Menu;
 import javafx.scene.control.MenuBar;
 import javafx.scene.control.MenuItem;
-import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.Slider;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToolBar;
-import javafx.scene.input.KeyCode;
-import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
-import mx.iteso.audioflex.analysis.AudioAnalyzer;
 import mx.iteso.audioflex.compression.AudioCompressor;
 import mx.iteso.audioflex.compression.CompressionPreset;
-import mx.iteso.audioflex.compression.CompressionReport;
-import mx.iteso.audioflex.compression.CompressionSettings;
 import mx.iteso.audioflex.core.AudioBuffer;
-import mx.iteso.audioflex.core.AudioInfo;
-import mx.iteso.audioflex.edit.ApplyEffectCommand;
-import mx.iteso.audioflex.edit.AudioDocument;
-import mx.iteso.audioflex.edit.Clipboard;
-import mx.iteso.audioflex.edit.CommandHistory;
-import mx.iteso.audioflex.edit.CutCommand;
-import mx.iteso.audioflex.edit.DeleteCommand;
-import mx.iteso.audioflex.edit.EditCommand;
-import mx.iteso.audioflex.edit.PasteCommand;
-import mx.iteso.audioflex.edit.ReplaceAudioCommand;
-import mx.iteso.audioflex.edit.TrimCommand;
+import mx.iteso.audioflex.edit.AudioEditor;
+import mx.iteso.audioflex.edit.EditHistory;
 import mx.iteso.audioflex.effects.AudioEffect;
-import mx.iteso.audioflex.exceptions.AudioFlexException;
-import mx.iteso.audioflex.io.AudioIOFactory;
-import mx.iteso.audioflex.io.AudioWriter;
-import mx.iteso.audioflex.io.Mp3Writer;
+import mx.iteso.audioflex.effects.EchoEffect;
+import mx.iteso.audioflex.effects.FadeEffect;
+import mx.iteso.audioflex.effects.GainEffect;
+import mx.iteso.audioflex.effects.NormalizeEffect;
+import mx.iteso.audioflex.effects.ReverseEffect;
+import mx.iteso.audioflex.io.AudioIO;
+import mx.iteso.audioflex.mix.Mixer;
+import mx.iteso.audioflex.mix.Track;
 import mx.iteso.audioflex.playback.AudioPlayer;
-import mx.iteso.audioflex.playback.PlaybackListener;
-import mx.iteso.audioflex.playback.PlaybackState;
 
 import java.io.File;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Locale;
 
 /**
- * Aplicación de escritorio de AudioFlex Studio.
- *
- * <p>Se ejecuta con {@code ./mvnw javafx:run}. Desde IntelliJ, ejecuta la clase
- * {@link Launcher} (ver su Javadoc para saber por qué).</p>
+ * Aplicación de escritorio que usa la librería: abrir, editar, aplicar efectos,
+ * mezclar, reproducir y exportar (con o sin compresión).
  */
 public class AudioFlexApp extends Application {
 
-    private static final String TITLE = "AudioFlex Studio";
-    private static final String NO_COMPRESSION = "Sin compresión (formato actual)";
+    private static final String[] EFFECTS = {"Ganancia", "Fade in", "Fade out", "Normalizar", "Reversa", "Eco"};
 
-    // --- Modelo (la librería) ---
-    private AudioDocument document;
-    private final CommandHistory history = new CommandHistory();
-    private final Clipboard clipboard = new Clipboard();
+    private Stage stage;
+    private String fileName;
+    private EditHistory history;          // null mientras no haya archivo abierto
+    private AudioBuffer clipboard;        // lo último que se copió o cortó
     private final AudioPlayer player = new AudioPlayer();
 
-    // --- Vista ---
-    private Stage stage;
     private final WaveformView waveform = new WaveformView();
-    private final Label infoLabel = new Label();
-    private final Label selectionLabel = new Label();
+    private final Label infoLabel = new Label("Sin archivo");
     private final Label statusLabel = new Label("Listo.");
-    private final Label timeLabel = new Label("0.00 s");
     private final Button playButton = new Button("▶ Reproducir");
-    private final MenuItem undoItem = new MenuItem("Deshacer");
-    private final MenuItem redoItem = new MenuItem("Rehacer");
-    private final Button undoButton = new Button("↶ Deshacer");
-    private final Button redoButton = new Button("↷ Rehacer");
-    private final ComboBox<EffectOption> effectBox = new ComboBox<>();
+    private final ComboBox<String> effectBox = new ComboBox<>();
     private final TextField parameterField = new TextField();
-    private final Label parameterLabel = new Label();
 
-    /** Crea la aplicación. JavaFX la instancia por nosotros al llamar a {@code launch()}. */
-    public AudioFlexApp() {
-    }
+    // pestaña de mezcla
+    private AudioBuffer secondTrack;
+    private final Label secondTrackLabel = new Label("(ninguno)");
+    private final Slider volume1 = new Slider(0, 2, 1);
+    private final Slider volume2 = new Slider(0, 2, 1);
+    private final Slider pan2 = new Slider(-1, 1, 0);
+    private final Slider offset2 = new Slider(0, 10, 0);
 
-    /**
-     * Punto de entrada cuando se ejecuta con el plugin de JavaFX.
-     *
-     * @param args argumentos de línea de comandos (opcional: ruta de un archivo a abrir)
-     */
     public static void main(String[] args) {
         launch(args);
     }
 
-    // =====================================================================
-    //  Ciclo de vida
-    // =====================================================================
-
-    /** JavaFX llama a este método al iniciar: aquí se arma la ventana. */
     @Override
-    public void start(Stage primaryStage) {
-        this.stage = primaryStage;
-
+    public void start(Stage stage) {
+        this.stage = stage;
         BorderPane root = new BorderPane();
-        root.setTop(new VBox(createMenuBar(), createToolBar()));
+        root.setTop(new VBox(createMenu(), createToolBar()));
         root.setCenter(waveform);
-        root.setBottom(new VBox(createTabs(), createStatusBar()));
+        HBox statusBar = new HBox(20, statusLabel, infoLabel);
+        statusBar.setPadding(new Insets(4, 10, 4, 10));
+        root.setBottom(new VBox(createTabs(), statusBar));
 
-        waveform.setOnSelectionChanged(this::updateSelectionLabel);
-        player.addListener(new PlaybackListener() {
-            // Los avisos llegan desde el hilo de reproducción: Platform.runLater pasa el
-            // trabajo al hilo de JavaFX, el único que puede tocar la interfaz.
-            @Override
-            public void onStateChanged(PlaybackState newState) {
-                Platform.runLater(() -> updatePlayButton(newState));
-            }
+        waveform.setOnSelectionChanged(this::updateInfo);
+        startPlayheadTimer();
 
-            @Override
-            public void onPositionChanged(double seconds) {
-                Platform.runLater(() -> {
-                    waveform.setPlayheadSeconds(seconds);
-                    timeLabel.setText(String.format("%.2f s", seconds));
-                });
-            }
-        });
-
-        refreshAll();
-        primaryStage.setTitle(TITLE);
-        primaryStage.setScene(new Scene(root, 1000, 640));
-        primaryStage.show();
-
-        // Si se pasó un archivo como argumento, se abre al iniciar.
-        Parameters parameters = getParameters(); // es null si la app no se inició con launch()
-        if (parameters != null && !parameters.getUnnamed().isEmpty()) {
-            openFile(Path.of(parameters.getUnnamed().get(0)));
-        }
+        stage.setTitle("AudioFlex Studio");
+        stage.setScene(new Scene(root, 1000, 640));
+        stage.show();
     }
 
-    /** JavaFX llama a este método al cerrar la ventana. */
     @Override
     public void stop() {
         player.close();
     }
 
-    // =====================================================================
-    //  Construcción de la interfaz
-    // =====================================================================
+    // ------------------------------------------------------------------ interfaz
 
-    private MenuBar createMenuBar() {
-        MenuItem open = item("Abrir…", new KeyCodeCombination(KeyCode.O, KeyCombination.SHORTCUT_DOWN), this::chooseAndOpen);
-        MenuItem export = item("Exportar…", new KeyCodeCombination(KeyCode.S, KeyCombination.SHORTCUT_DOWN), this::export);
-        MenuItem exit = item("Salir", null, Platform::exit);
-        Menu file = new Menu("Archivo", null, open, export, new SeparatorMenuItem(), exit);
-
-        undoItem.setAccelerator(new KeyCodeCombination(KeyCode.Z, KeyCombination.SHORTCUT_DOWN));
-        undoItem.setOnAction(e -> undo());
-        redoItem.setAccelerator(new KeyCodeCombination(KeyCode.Z, KeyCombination.SHORTCUT_DOWN, KeyCombination.SHIFT_DOWN));
-        redoItem.setOnAction(e -> redo());
-        Menu edit = new Menu("Editar", null, undoItem, redoItem, new SeparatorMenuItem(),
-                item("Cortar", new KeyCodeCombination(KeyCode.X, KeyCombination.SHORTCUT_DOWN), this::cut),
-                item("Copiar", new KeyCodeCombination(KeyCode.C, KeyCombination.SHORTCUT_DOWN), this::copy),
-                item("Pegar", new KeyCodeCombination(KeyCode.V, KeyCombination.SHORTCUT_DOWN), this::paste),
-                item("Borrar selección", new KeyCodeCombination(KeyCode.DELETE), this::delete),
-                item("Recortar a la selección", new KeyCodeCombination(KeyCode.T, KeyCombination.SHORTCUT_DOWN), this::trim),
-                new SeparatorMenuItem(),
-                item("Seleccionar todo", new KeyCodeCombination(KeyCode.A, KeyCombination.SHORTCUT_DOWN), this::selectAll));
+    private MenuBar createMenu() {
+        Menu file = new Menu("Archivo");
+        file.getItems().addAll(
+                menuItem("Abrir…", "Shortcut+O", this::open),
+                menuItem("Exportar…", "Shortcut+S", this::export),
+                menuItem("Salir", null, Platform::exit));
+        Menu edit = new Menu("Editar");
+        edit.getItems().addAll(
+                menuItem("Deshacer", "Shortcut+Z", this::undo),
+                menuItem("Rehacer", "Shortcut+Shift+Z", this::redo),
+                menuItem("Cortar", "Shortcut+X", this::cut),
+                menuItem("Copiar", "Shortcut+C", this::copy),
+                menuItem("Pegar", "Shortcut+V", this::paste),
+                menuItem("Borrar selección", "Delete", this::delete),
+                menuItem("Recortar a la selección", "Shortcut+T", this::trim),
+                menuItem("Seleccionar todo", "Shortcut+A", this::selectAll));
         return new MenuBar(file, edit);
     }
 
-    private static MenuItem item(String text, KeyCombination shortcut, Runnable action) {
-        MenuItem menuItem = new MenuItem(text);
+    private static MenuItem menuItem(String text, String shortcut, Runnable action) {
+        MenuItem item = new MenuItem(text);
         if (shortcut != null) {
-            menuItem.setAccelerator(shortcut);
+            item.setAccelerator(KeyCombination.keyCombination(shortcut));
         }
-        menuItem.setOnAction(e -> action.run());
-        return menuItem;
+        item.setOnAction(e -> action.run());
+        return item;
+    }
+
+    private static Button button(String text, Runnable action) {
+        Button button = new Button(text);
+        button.setOnAction(e -> action.run());
+        return button;
     }
 
     private ToolBar createToolBar() {
-        Button open = button("📂 Abrir", this::chooseAndOpen);
-        Button export = button("💾 Exportar", this::export);
         playButton.setOnAction(e -> togglePlay());
-        Button stopButton = button("■ Detener", this::stopPlayback);
-        undoButton.setOnAction(e -> undo());
-        redoButton.setOnAction(e -> redo());
-
         Slider volume = new Slider(0, 1, 1);
-        volume.setPrefWidth(100);
-        volume.valueProperty().addListener((obs, oldValue, newValue) -> player.setVolume(newValue.floatValue()));
-
-        return new ToolBar(open, export, new Label(" "), playButton, stopButton, timeLabel,
-                new Label("  Volumen"), volume, new Label(" "), undoButton, redoButton);
+        volume.valueProperty().addListener((obs, old, value) -> player.setVolume(value.floatValue()));
+        return new ToolBar(button("Abrir", this::open), button("Exportar", this::export),
+                playButton, button("■ Detener", this::stopPlayback), new Label("Volumen"), volume,
+                button("↶ Deshacer", this::undo), button("↷ Rehacer", this::redo));
     }
 
     private TabPane createTabs() {
-        // --- Pestaña Edición ---
-        FlowPane editPane = new FlowPane(8, 8,
-                button("✂ Cortar", this::cut), button("Copiar", this::copy), button("Pegar", this::paste),
+        FlowPane editTab = new FlowPane(8, 8,
+                button("Cortar", this::cut), button("Copiar", this::copy), button("Pegar", this::paste),
                 button("Borrar selección", this::delete), button("Recortar a la selección", this::trim),
-                button("Seleccionar todo", this::selectAll));
-        editPane.setPadding(new Insets(10));
+                button("Seleccionar todo", this::selectAll), button("Agregar archivo al final…", this::append));
+        editTab.setPadding(new Insets(10));
 
-        // --- Pestaña Efectos ---
-        effectBox.getItems().addAll(EffectOption.values());
-        effectBox.setOnAction(e -> updateParameterField());
-        effectBox.setValue(EffectOption.GAIN);
-        updateParameterField();
+        effectBox.getItems().addAll(EFFECTS);
+        effectBox.setValue(EFFECTS[0]);
+        effectBox.setOnAction(e -> parameterField.setText(defaultParameter(effectBox.getValue())));
+        parameterField.setText(defaultParameter(EFFECTS[0]));
         parameterField.setPrefColumnCount(6);
-        Button apply = button("Aplicar", this::applySelectedEffect);
-        apply.setDefaultButton(true);
-        HBox effectsPane = new HBox(8, new Label("Efecto:"), effectBox, parameterLabel, parameterField, apply,
-                new Label("(se aplica a la selección, o a todo si no hay selección)"));
-        effectsPane.setAlignment(Pos.CENTER_LEFT);
-        effectsPane.setPadding(new Insets(10));
+        HBox effectsTab = new HBox(8, new Label("Efecto:"), effectBox, new Label("Valor:"), parameterField,
+                button("Aplicar", this::applyEffect),
+                new Label("Ganancia: factor · Fades: segundos · Eco: retardo en s. Se aplica a la selección o a todo."));
+        effectsTab.setAlignment(Pos.CENTER_LEFT);
+        effectsTab.setPadding(new Insets(10));
 
-        // --- Pestaña Mezcla ---
-        MixPanel mixPanel = new MixPanel(
-                () -> document == null ? null : document.getBuffer(),
-                mixed -> runCommand(new ReplaceAudioCommand(document, mixed, "Mezclar")),
-                this::setStatus);
+        GridPane mixTab = new GridPane();
+        mixTab.setHgap(10);
+        mixTab.setVgap(6);
+        mixTab.setPadding(new Insets(10));
+        mixTab.addRow(0, new Label("Pista 1 (audio abierto) volumen"), volume1);
+        mixTab.addRow(1, new Label("Pista 2"), button("Elegir archivo…", this::chooseSecondTrack), secondTrackLabel);
+        mixTab.addRow(2, new Label("Volumen"), volume2, new Label("Paneo (izq ↔ der)"), pan2);
+        mixTab.addRow(3, new Label("Empieza en (s)"), offset2, button("Mezclar", this::mix));
+        for (Slider s : new Slider[]{volume1, volume2, pan2, offset2}) {
+            s.setShowTickLabels(true);
+        }
 
-        TabPane tabs = new TabPane(
-                new Tab("Edición", editPane),
-                new Tab("Efectos", effectsPane),
-                new Tab("Mezcla", mixPanel));
+        TabPane tabs = new TabPane(new Tab("Edición", editTab), new Tab("Efectos", effectsTab), new Tab("Mezcla", mixTab));
         tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         return tabs;
     }
 
-    private HBox createStatusBar() {
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-        HBox bar = new HBox(16, statusLabel, spacer, selectionLabel, infoLabel);
-        bar.setPadding(new Insets(4, 10, 4, 10));
-        bar.setStyle("-fx-background-color: #e8e8e8;");
-        return bar;
+    /** Mueve la línea roja mientras se reproduce (se ejecuta en cada cuadro de la pantalla). */
+    private void startPlayheadTimer() {
+        new AnimationTimer() {
+            @Override
+            public void handle(long now) {
+                boolean playing = player.isPlaying();
+                playButton.setText(playing ? "⏸ Pausa" : "▶ Reproducir");
+                if (playing) {
+                    waveform.setPlayhead(player.getPositionSeconds());
+                }
+            }
+        }.start();
     }
 
-    private static Button button(String text, Runnable action) {
-        Button b = new Button(text);
-        b.setOnAction(e -> action.run());
-        return b;
-    }
+    // ------------------------------------------------------------------ archivos
 
-    // =====================================================================
-    //  Archivo: abrir y exportar
-    // =====================================================================
-
-    /**
-     * Crea un selector de archivos que muestra solo los formatos soportados.
-     *
-     * @param title título de la ventana
-     * @return el selector configurado
-     */
-    static FileChooser createAudioFileChooser(String title) {
+    private File chooseAudioFile(String title) {
         FileChooser chooser = new FileChooser();
         chooser.setTitle(title);
-        chooser.getExtensionFilters().addAll(
-                new FileChooser.ExtensionFilter("Audio (*.wav, *.mp3)", "*.wav", "*.mp3"),
-                new FileChooser.ExtensionFilter("WAV", "*.wav"),
-                new FileChooser.ExtensionFilter("MP3", "*.mp3"));
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Audio (*.wav, *.mp3)", "*.wav", "*.mp3"));
         File samples = new File("samples");
         if (samples.isDirectory()) {
             chooser.setInitialDirectory(samples);
         }
-        return chooser;
+        return chooser.showOpenDialog(stage);
     }
 
-    private void chooseAndOpen() {
-        File file = createAudioFileChooser("Abrir audio").showOpenDialog(stage);
-        if (file != null) {
-            openFile(file.toPath());
+    private void open() {
+        File file = chooseAudioFile("Abrir audio");
+        if (file == null) {
+            return;
+        }
+        try {
+            AudioBuffer audio = AudioIO.load(file.toPath());
+            fileName = file.getName();
+            history = new EditHistory(audio);
+            waveform.select(0, 0);
+            refresh();
+            setStatus("Abierto: " + fileName);
+        } catch (Exception e) {
+            showError("No se pudo abrir " + file.getName(), e);
         }
     }
 
-    /**
-     * Abre un archivo en un hilo aparte (un MP3 largo puede tardar en decodificarse).
-     *
-     * @param path archivo a abrir
-     */
-    void openFile(Path path) {
-        setStatus("Abriendo " + path.getFileName() + "…");
-        Task<AudioBuffer> task = new Task<>() {
-            @Override
-            protected AudioBuffer call() throws Exception {
-                return AudioIOFactory.read(path); // corre en otro hilo
-            }
-        };
-        task.setOnSucceeded(e -> {               // de regreso en el hilo de JavaFX
-            player.stop();
-            document = new AudioDocument(path.getFileName().toString(), task.getValue());
-            history.clear();
-            waveform.clearSelection();
-            refreshAll();
-            setStatus("Abierto: " + path.getFileName());
-        });
-        task.setOnFailed(e -> {
-            setStatus("No se pudo abrir el archivo.");
-            showError("No se pudo abrir " + path.getFileName(), task.getException());
-        });
-        startInBackground(task);
-    }
-
     private void export() {
-        if (!requireDocument()) {
+        if (!hasAudio()) {
             return;
         }
         FileChooser chooser = new FileChooser();
@@ -355,302 +235,286 @@ public class AudioFlexApp extends Application {
         chooser.getExtensionFilters().addAll(
                 new FileChooser.ExtensionFilter("WAV", "*.wav"),
                 new FileChooser.ExtensionFilter("MP3", "*.mp3"));
-        chooser.setInitialFileName(baseName(document.getName()) + "_editado.wav");
+        chooser.setInitialFileName("editado.wav");
         File file = chooser.showSaveDialog(stage);
         if (file == null) {
             return;
         }
-        Path target = file.toPath();
-        if (AudioIOFactory.extensionOf(target).isEmpty()) {
-            // Si el usuario no escribió extensión, usamos la del filtro elegido.
-            String ext = chooser.getSelectedExtensionFilter().getDescription().toLowerCase(Locale.ROOT);
-            target = Path.of(target + "." + ext);
-        }
 
-        ChoiceDialog<Object> qualityDialog = new ChoiceDialog<>(NO_COMPRESSION, NO_COMPRESSION,
+        String noCompression = "Sin compresión";
+        ChoiceDialog<Object> dialog = new ChoiceDialog<>(noCompression, noCompression,
                 CompressionPreset.HIGH, CompressionPreset.MEDIUM, CompressionPreset.LOW);
-        qualityDialog.setTitle("Calidad");
-        qualityDialog.setHeaderText("¿Con qué calidad se exporta?");
-        qualityDialog.setContentText("Calidad:");
-        Object choice = qualityDialog.showAndWait().orElse(null);
+        dialog.setHeaderText("¿Con qué calidad se exporta?");
+        Object choice = dialog.showAndWait().orElse(null);
         if (choice == null) {
             return;
         }
-        CompressionSettings settings = choice instanceof CompressionPreset
-                ? ((CompressionPreset) choice).getSettings()
-                : CompressionSettings.builder().build();
 
-        AudioBuffer audio = document.getBuffer();
-        Path finalTarget = target;
-        setStatus("Exportando " + target.getFileName() + "…");
-        Task<CompressionReport> task = new Task<>() {
-            @Override
-            protected CompressionReport call() throws Exception {
-                AudioCompressor compressor = new AudioCompressor();
-                AudioBuffer compressed = compressor.applySettings(audio, settings);
-                AudioWriter writer = "mp3".equals(AudioIOFactory.extensionOf(finalTarget))
-                        ? new Mp3Writer(settings.getMp3BitrateKbps())
-                        : AudioIOFactory.getWriter(finalTarget);
-                writer.write(compressed, finalTarget);
-                // "Antes" = lo que ocuparía el audio actual como WAV sin comprimir.
-                long before = 44 + audio.getInfo().getPcmSizeInBytes(audio.getFrameCount());
-                return new CompressionReport(before, Files.size(finalTarget), audio.getInfo(),
-                        AudioCompressor.savedInfo(compressed.getInfo(), finalTarget),
-                        AudioIOFactory.extensionOf(finalTarget));
-            }
-        };
-        task.setOnSucceeded(e -> {
-            document.markSaved();
-            refreshTitle();
-            setStatus("Exportado: " + finalTarget);
-            Alert alert = new Alert(Alert.AlertType.INFORMATION, task.getValue().toString());
-            alert.setTitle("Exportación terminada");
-            alert.setHeaderText(finalTarget.getFileName().toString());
-            alert.showAndWait();
-        });
-        task.setOnFailed(e -> {
-            setStatus("Error al exportar.");
-            showError("No se pudo exportar", task.getException());
-        });
-        startInBackground(task);
-    }
-
-    private static void startInBackground(Task<?> task) {
-        Thread thread = new Thread(task, "AudioFlex-Tarea");
-        thread.setDaemon(true);
-        thread.start();
-    }
-
-    private static String baseName(String fileName) {
-        int dot = fileName.lastIndexOf('.');
-        return dot < 0 ? fileName : fileName.substring(0, dot);
-    }
-
-    // =====================================================================
-    //  Edición (todo pasa por runCommand para poder deshacer)
-    // =====================================================================
-
-    /**
-     * Ejecuta un comando de edición, lo guarda en el historial y refresca la vista.
-     * Gracias al polimorfismo, sirve para cualquier EditCommand.
-     */
-    private void runCommand(EditCommand command) {
         try {
-            history.execute(command);
-            refreshAll();
-            setStatus("Hecho: " + command.getDescription());
-        } catch (AudioFlexException ex) {
-            showError("No se pudo " + command.getDescription().toLowerCase(Locale.ROOT), ex);
-        } catch (IllegalArgumentException ex) {
-            showError("Valor no válido", ex);
+            Path target = file.toPath();
+            AudioBuffer audio = history.getCurrent();
+            if (choice instanceof CompressionPreset) {
+                long size = AudioCompressor.compressAndSave(audio, (CompressionPreset) choice, target);
+                setStatus("Exportado " + target.getFileName() + " (" + AudioCompressor.formatBytes(size) + ")");
+            } else {
+                AudioIO.save(audio, target);
+                setStatus("Exportado " + target.getFileName());
+            }
+        } catch (Exception e) {
+            showError("No se pudo exportar", e);
         }
     }
 
+    // ------------------------------------------------------------------ edición
+
+    /** Registra una nueva versión del audio (se puede deshacer). */
+    private void change(AudioBuffer newVersion, String description) {
+        history.change(newVersion);
+        refresh();
+        setStatus("Hecho: " + description);
+    }
+
     private void undo() {
-        String description = history.peekUndoDescription().orElse("");
-        if (history.undo()) {
-            refreshAll();
-            setStatus("Deshecho: " + description);
+        if (history != null && history.undo()) {
+            refresh();
+            setStatus("Deshecho.");
         }
     }
 
     private void redo() {
-        String description = history.peekRedoDescription().orElse("");
-        try {
-            if (history.redo()) {
-                refreshAll();
-                setStatus("Rehecho: " + description);
-            }
-        } catch (AudioFlexException ex) {
-            showError("No se pudo rehacer", ex);
+        if (history != null && history.redo()) {
+            refresh();
+            setStatus("Rehecho.");
         }
     }
 
     private void cut() {
-        if (requireSelection()) {
-            runCommand(new CutCommand(document, clipboard, waveform.getSelectionStart(), waveform.getSelectionEnd()));
-            waveform.select(waveform.getSelectionStart(), waveform.getSelectionStart());
+        if (hasSelection()) {
+            int start = waveform.getSelectionStart();
+            clipboard = history.getCurrent().slice(start, waveform.getSelectionEnd());
+            change(AudioEditor.delete(history.getCurrent(), start, waveform.getSelectionEnd()), "Cortar");
+            waveform.select(start, start);
         }
     }
 
     private void copy() {
-        if (requireSelection()) {
-            clipboard.copy(document.getBuffer(), waveform.getSelectionStart(), waveform.getSelectionEnd());
-            setStatus(String.format("Copiado al portapapeles (%.2f s).", selectionSeconds()));
+        if (hasSelection()) {
+            clipboard = history.getCurrent().slice(waveform.getSelectionStart(), waveform.getSelectionEnd());
+            setStatus(String.format("Copiado (%.2f s).", clipboard.getDurationSeconds()));
         }
     }
 
     private void paste() {
-        if (requireDocument()) {
-            // Con selección se reemplaza; sin selección se inserta en el cursor.
-            runCommand(new PasteCommand(document, clipboard, waveform.getSelectionStart(), waveform.getSelectionEnd()));
+        if (!hasAudio()) {
+            return;
+        }
+        if (clipboard == null) {
+            setStatus("Primero copia o corta un fragmento.");
+            return;
+        }
+        try {
+            change(AudioEditor.paste(history.getCurrent(), waveform.getSelectionStart(),
+                    waveform.getSelectionEnd(), clipboard), "Pegar");
+        } catch (Exception e) {
+            showError("No se pudo pegar", e);
         }
     }
 
     private void delete() {
-        if (requireSelection()) {
-            runCommand(new DeleteCommand(document, waveform.getSelectionStart(), waveform.getSelectionEnd()));
-            waveform.select(waveform.getSelectionStart(), waveform.getSelectionStart());
+        if (hasSelection()) {
+            int start = waveform.getSelectionStart();
+            change(AudioEditor.delete(history.getCurrent(), start, waveform.getSelectionEnd()), "Borrar");
+            waveform.select(start, start);
         }
     }
 
     private void trim() {
-        if (requireSelection()) {
-            runCommand(new TrimCommand(document, waveform.getSelectionStart(), waveform.getSelectionEnd()));
-            waveform.clearSelection();
+        if (hasSelection()) {
+            change(AudioEditor.trim(history.getCurrent(), waveform.getSelectionStart(), waveform.getSelectionEnd()),
+                    "Recortar");
+            waveform.select(0, 0);
         }
     }
 
     private void selectAll() {
-        if (requireDocument()) {
-            waveform.select(0, document.getBuffer().getFrameCount());
+        if (hasAudio()) {
+            waveform.select(0, history.getCurrent().getFrameCount());
         }
     }
 
-    private void updateParameterField() {
-        EffectOption option = effectBox.getValue();
-        parameterLabel.setText(option.getParameterLabel());
-        parameterField.setDisable(!option.hasParameter());
-        parameterField.setText(option.hasParameter() ? String.valueOf(option.getDefaultValue()) : "");
-    }
-
-    private void applySelectedEffect() {
-        if (!requireDocument()) {
+    private void append() {
+        if (!hasAudio()) {
             return;
         }
-        EffectOption option = effectBox.getValue();
-        double value = 0;
-        if (option.hasParameter()) {
-            try {
-                value = Double.parseDouble(parameterField.getText().trim().replace(',', '.'));
-            } catch (NumberFormatException ex) {
-                showError("Escribe un número válido para \"" + option.getParameterLabel() + "\"", ex);
-                return;
-            }
+        File file = chooseAudioFile("Archivo para agregar al final");
+        if (file == null) {
+            return;
         }
-        AudioEffect effect;
         try {
-            effect = option.create(value); // el constructor del efecto valida el rango
-        } catch (IllegalArgumentException ex) {
-            showError("Valor no válido", ex);
-            return;
+            AudioBuffer other = AudioIO.load(file.toPath());
+            change(AudioEditor.concatenate(history.getCurrent(), other), "Agregar " + file.getName());
+        } catch (Exception e) {
+            showError("No se pudo agregar el archivo", e);
         }
-        EditCommand command = waveform.hasSelection()
-                ? new ApplyEffectCommand(document, effect, waveform.getSelectionStart(), waveform.getSelectionEnd())
-                : new ApplyEffectCommand(document, effect);
-        runCommand(command);
     }
 
-    // =====================================================================
-    //  Reproducción
-    // =====================================================================
+    // ------------------------------------------------------------------ efectos
+
+    private static String defaultParameter(String effect) {
+        switch (effect) {
+            case "Ganancia":
+                return "1.5";
+            case "Fade in":
+            case "Fade out":
+                return "1";
+            case "Eco":
+                return "0.25";
+            default:
+                return ""; // Normalizar y Reversa no usan valor
+        }
+    }
+
+    private AudioEffect createEffect(String name, double value) {
+        switch (name) {
+            case "Ganancia":
+                return new GainEffect((float) value);
+            case "Fade in":
+                return new FadeEffect(value, true);
+            case "Fade out":
+                return new FadeEffect(value, false);
+            case "Normalizar":
+                return new NormalizeEffect();
+            case "Reversa":
+                return new ReverseEffect();
+            default:
+                return new EchoEffect(value, 0.5f);
+        }
+    }
+
+    private void applyEffect() {
+        if (!hasAudio()) {
+            return;
+        }
+        try {
+            String text = parameterField.getText().trim();
+            double value = text.isEmpty() ? 0 : Double.parseDouble(text);
+            AudioEffect effect = createEffect(effectBox.getValue(), value);
+            AudioBuffer current = history.getCurrent();
+            AudioBuffer result = waveform.hasSelection()
+                    ? effect.applyToRange(current, waveform.getSelectionStart(), waveform.getSelectionEnd())
+                    : effect.apply(current);
+            change(result, effect.getName());
+        } catch (NumberFormatException e) {
+            showError("Escribe un número válido", e);
+        } catch (IllegalArgumentException e) {
+            showError("Valor no válido", e);
+        }
+    }
+
+    // ------------------------------------------------------------------ mezcla
+
+    private void chooseSecondTrack() {
+        File file = chooseAudioFile("Elegir la segunda pista");
+        if (file == null) {
+            return;
+        }
+        try {
+            secondTrack = AudioIO.load(file.toPath());
+            secondTrackLabel.setText(String.format("%s (%.2f s)", file.getName(), secondTrack.getDurationSeconds()));
+        } catch (Exception e) {
+            showError("No se pudo abrir la segunda pista", e);
+        }
+    }
+
+    private void mix() {
+        if (!hasAudio()) {
+            return;
+        }
+        if (secondTrack == null) {
+            setStatus("Elige el archivo de la pista 2.");
+            return;
+        }
+        try {
+            AudioBuffer first = history.getCurrent();
+            // las dos pistas deben tener el mismo sample rate
+            AudioBuffer second = AudioCompressor.resample(secondTrack, first.getSampleRate());
+            Mixer mixer = new Mixer();
+            mixer.addTrack(new Track(first, (float) volume1.getValue(), 0, 0));
+            mixer.addTrack(new Track(second, (float) volume2.getValue(), (float) pan2.getValue(), offset2.getValue()));
+            change(mixer.mix(), "Mezclar");
+        } catch (Exception e) {
+            showError("No se pudo mezclar", e);
+        }
+    }
+
+    // ------------------------------------------------------------------ reproducción
 
     private void togglePlay() {
-        if (!requireDocument()) {
+        if (!hasAudio()) {
             return;
         }
-        if (player.getState() == PlaybackState.PLAYING) {
+        if (player.isPlaying()) {
             player.pause();
             return;
         }
         try {
-            if (player.getState() == PlaybackState.STOPPED) {
-                // Empezar desde el cursor (o el inicio de la selección).
-                player.seek(document.getBuffer().getInfo().framesToSeconds(waveform.getSelectionStart()));
+            if (player.getPositionSeconds() == 0) {
+                // empieza donde está el cursor
+                player.seek(history.getCurrent().getInfo().framesToSeconds(waveform.getSelectionStart()));
             }
             player.play();
-        } catch (AudioFlexException ex) {
-            showError("No se pudo reproducir", ex);
+        } catch (Exception e) {
+            showError("No se pudo reproducir", e);
         }
     }
 
     private void stopPlayback() {
         player.stop();
-        waveform.setPlayheadSeconds(-1);
-        timeLabel.setText("0.00 s");
+        waveform.setPlayhead(-1);
     }
 
-    private void updatePlayButton(PlaybackState state) {
-        playButton.setText(state == PlaybackState.PLAYING ? "⏸ Pausa" : "▶ Reproducir");
-        if (state == PlaybackState.STOPPED) {
-            waveform.setPlayheadSeconds(-1);
-        }
+    // ------------------------------------------------------------------ utilidades
+
+    /** Vuelve a dibujar todo después de un cambio en el audio. */
+    private void refresh() {
+        AudioBuffer audio = history.getCurrent();
+        player.load(audio);
+        waveform.setPlayhead(-1);
+        waveform.setAudio(audio);
+        stage.setTitle(fileName + " - AudioFlex Studio");
+        updateInfo();
     }
 
-    // =====================================================================
-    //  Actualización de la vista
-    // =====================================================================
-
-    /** Sincroniza toda la interfaz con el estado actual del documento. */
-    private void refreshAll() {
-        AudioBuffer buffer = document == null ? null : document.getBuffer();
-        if (buffer != null) {
-            player.load(buffer); // detiene lo que sonaba y carga la versión nueva
-        }
-        waveform.setBuffer(buffer);
-        updateInfoLabel();
-        updateSelectionLabel();
-        refreshTitle();
-
-        undoItem.setDisable(!history.canUndo());
-        redoItem.setDisable(!history.canRedo());
-        undoButton.setDisable(!history.canUndo());
-        redoButton.setDisable(!history.canRedo());
-        undoItem.setText("Deshacer " + history.peekUndoDescription().orElse(""));
-        redoItem.setText("Rehacer " + history.peekRedoDescription().orElse(""));
-    }
-
-    private void refreshTitle() {
-        if (stage != null) {
-            stage.setTitle(document == null ? TITLE
-                    : document.getName() + (document.isModified() ? " *" : "") + " - " + TITLE);
-        }
-    }
-
-    private void updateInfoLabel() {
-        if (document == null) {
-            infoLabel.setText("Sin archivo");
+    private void updateInfo() {
+        if (history == null) {
             return;
         }
-        AudioBuffer b = document.getBuffer();
-        infoLabel.setText(String.format("%s | %.2f s | pico %.1f dB | RMS %.1f dB", b.getInfo(),
-                b.getDurationSeconds(), AudioAnalyzer.toDecibels(AudioAnalyzer.peak(b)),
-                AudioAnalyzer.toDecibels(AudioAnalyzer.rms(b))));
-    }
-
-    private void updateSelectionLabel() {
-        if (document == null) {
-            selectionLabel.setText("");
-        } else if (waveform.hasSelection()) {
-            AudioInfo info = document.getBuffer().getInfo();
-            selectionLabel.setText(String.format("Selección: %.2f – %.2f s (%.2f s)",
-                    info.framesToSeconds(waveform.getSelectionStart()),
-                    info.framesToSeconds(waveform.getSelectionEnd()), selectionSeconds()));
-        } else {
-            selectionLabel.setText(String.format("Cursor: %.2f s",
-                    document.getBuffer().getInfo().framesToSeconds(waveform.getSelectionStart())));
+        AudioBuffer audio = history.getCurrent();
+        String text = String.format("%s | %.2f s | pico %.1f dB | RMS %.1f dB", audio.getInfo(),
+                audio.getDurationSeconds(), AudioBuffer.toDecibels(audio.getPeak()),
+                AudioBuffer.toDecibels(audio.getRms()));
+        if (waveform.hasSelection()) {
+            text += String.format(" | selección %.2f – %.2f s",
+                    audio.getInfo().framesToSeconds(waveform.getSelectionStart()),
+                    audio.getInfo().framesToSeconds(waveform.getSelectionEnd()));
         }
-    }
-
-    private double selectionSeconds() {
-        return document.getBuffer().getInfo()
-                .framesToSeconds(waveform.getSelectionEnd() - waveform.getSelectionStart());
+        infoLabel.setText(text);
     }
 
     private void setStatus(String message) {
         statusLabel.setText(message);
     }
 
-    private boolean requireDocument() {
-        if (document == null) {
+    private boolean hasAudio() {
+        if (history == null) {
             setStatus("Primero abre un archivo (Archivo > Abrir…).");
             return false;
         }
         return true;
     }
 
-    private boolean requireSelection() {
-        if (!requireDocument()) {
+    private boolean hasSelection() {
+        if (!hasAudio()) {
             return false;
         }
         if (!waveform.hasSelection()) {
@@ -660,17 +524,11 @@ public class AudioFlexApp extends Application {
         return true;
     }
 
-    /**
-     * Muestra un diálogo de error con el mensaje de la excepción.
-     *
-     * @param header resumen del problema
-     * @param error  excepción ocurrida (puede ser null)
-     */
-    static void showError(String header, Throwable error) {
+    private static void showError(String header, Exception e) {
         Alert alert = new Alert(Alert.AlertType.ERROR);
         alert.setTitle("Error");
         alert.setHeaderText(header);
-        alert.setContentText(error == null || error.getMessage() == null ? String.valueOf(error) : error.getMessage());
+        alert.setContentText(e.getMessage() != null ? e.getMessage() : e.toString());
         alert.showAndWait();
     }
 }
